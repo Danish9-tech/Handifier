@@ -1,0 +1,43 @@
+plugins {
+    id "com.android.application"
+    id 'kotlin-android'
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+android {
+    namespace = "com.example.handifier"
+    compileSdk = 35
+    ndkVersion = "25.2.9519653"
+
+    defaultConfig {
+        applicationId = "com.example.handifier"
+        minSdkVersion 23
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += ["-Xskip-metadata-version-check"]
+    }
+}
+
+dependencies {
+    // Remove Firebase dependencies here
+    // Remove the Firebase BOM and individual Firebase libraries
+    implementation 'org.tensorflow:tensorflow-lite-gpu:2.13.0'
+}
