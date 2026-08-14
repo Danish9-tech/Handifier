@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:handifier/services/speech_service.dart';
 import 'package:handifier/widgets/custom_button.dart';
@@ -15,6 +17,7 @@ class _SpeechConversionTabState extends State<SpeechConversionTab> with Automati
   bool _isListening = false;
   String _speechToTextResult = 'Your speech will appear here...';
   bool _isSpeechAvailable = false;
+  StreamSubscription<SpeechResult>? _speechSubscription;
 
   @override
   void initState() {
@@ -24,6 +27,7 @@ class _SpeechConversionTabState extends State<SpeechConversionTab> with Automati
 
   @override
   void dispose() {
+    _speechSubscription?.cancel();
     _textToSpeechController.dispose();
     _speechService.dispose();
     super.dispose();
@@ -31,6 +35,7 @@ class _SpeechConversionTabState extends State<SpeechConversionTab> with Automati
 
   Future<void> _checkSpeechAvailability() async {
     final available = await _speechService.initSpeechRecognition();
+    if (!mounted) return;
     setState(() {
       _isSpeechAvailable = available;
     });
@@ -47,13 +52,25 @@ class _SpeechConversionTabState extends State<SpeechConversionTab> with Automati
       return;
     }
     
-    await _speechService.startListening();
-    
+    final started = await _speechService.startListening();
+    if (!mounted) return;
+    if (!started) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to start speech recognition. Check microphone permissions.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isListening = true;
     });
-    
-    _speechService.speechResultStream?.listen((result) {
+
+    await _speechSubscription?.cancel();
+    _speechSubscription = _speechService.speechResultStream?.listen((result) {
+      if (!mounted) return;
       setState(() {
         if (result.isFinal) {
           _speechToTextResult = result.text;
@@ -66,7 +83,10 @@ class _SpeechConversionTabState extends State<SpeechConversionTab> with Automati
 
   Future<void> _stopListening() async {
     await _speechService.stopListening();
-    
+    await _speechSubscription?.cancel();
+    _speechSubscription = null;
+    if (!mounted) return;
+
     setState(() {
       _isListening = false;
     });

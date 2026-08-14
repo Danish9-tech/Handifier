@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:handifier/models/message_model.dart';
+import 'package:handifier/providers/auth_provider.dart';
 import 'package:handifier/services/chat_service.dart';
 import 'package:handifier/services/speech_service.dart';
 import 'package:handifier/widgets/chat_bubble.dart';
@@ -29,6 +31,7 @@ class _ChatAssistantTabState extends State<ChatAssistantTab> with AutomaticKeepA
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
+    _speechService.dispose();
     super.dispose();
   }
 
@@ -49,7 +52,11 @@ class _ChatAssistantTabState extends State<ChatAssistantTab> with AutomaticKeepA
     });
     
     try {
-      final response = await _chatService.sendMessage(text);
+      final token = context.read<AuthProvider>().token;
+      if (token == null || token.isEmpty) {
+        throw const ChatException('Your session has expired. Please sign in again.');
+      }
+      final response = await _chatService.sendMessage(text, token: token);
       
       setState(() {
         _messages = _chatService.getMessages();

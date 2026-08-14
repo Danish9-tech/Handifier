@@ -7,7 +7,6 @@ class GestureService {
   final StreamController<GestureModel> _gestureController = StreamController<GestureModel>.broadcast();
   CameraController? _cameraController;
   bool _isRunning = false;
-  Timer? _simulationTimer;
 
   Stream<GestureModel> get gestureStream => _gestureController.stream;
 
@@ -30,37 +29,15 @@ class GestureService {
     
     await _cameraController!.initialize();
     await _cameraController!.startImageStream((_) {
-      // We're not actually processing the image here
-      // Just using the camera stream to simulate gesture detection
+      // Image processing is intentionally not reported until a validated
+      // gesture model is configured. Never emit fabricated detections.
     });
-    
-    _isRunning = true;
-    
-    // Simulate gesture detection
-    _startGestureSimulation();
-  }
 
-  void _startGestureSimulation() {
-    // Simulate gesture detection every 3 seconds
-    _simulationTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!_isRunning) return;
-      
-      final gestures = getSupportedGestures();
-      final randomIndex = DateTime.now().millisecond % gestures.length;
-      final gesture = gestures[randomIndex];
-      
-      _gestureController.add(GestureModel(
-        gesture: gesture,
-        confidence: 0.8 + (DateTime.now().millisecond % 20) / 100, // Random confidence between 0.8 and 1.0
-        text: gesture,
-      ));
-    });
+    _isRunning = true;
   }
 
   Future<void> stopCamera() async {
     _isRunning = false;
-    _simulationTimer?.cancel();
-    
     if (_cameraController != null) {
       await _cameraController!.stopImageStream();
       await _cameraController!.dispose();

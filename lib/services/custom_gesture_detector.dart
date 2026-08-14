@@ -161,10 +161,8 @@ class CustomGestureDetector {
       }
     }
     
-    // Default to a random gesture for demo purposes
-    final gestures = getSupportedGestures();
-    final randomIndex = DateTime.now().millisecond % gestures.length;
-    return gestures[randomIndex];
+    // Do not fabricate a result when the pose does not match a validated gesture.
+    return "Unknown";
   }
 
   String? _getMostFrequentGesture() {

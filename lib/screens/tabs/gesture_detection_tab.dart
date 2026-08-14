@@ -2,13 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:camera/camera.dart';
-import 'package:handifier/models/gesture_model.dart';
-import 'package:handifier/services/gesture_service.dart';
-import 'package:handifier/widgets/custom_button.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import 'package:handifier/config/app_config.dart';
+import 'package:handifier/providers/auth_provider.dart';
 
 
 class GestureDetectionTab extends StatefulWidget {
@@ -22,34 +21,56 @@ class _GestureDetectionTabState extends State<GestureDetectionTab>
     with AutomaticKeepAliveClientMixin {
   String _gesture = "No gesture detected";
   Uint8List? _imageBytes;
+  bool _isLoading = false;
+  String? _error;
 
   Future<void> pickImageAndSend() async {
+    final permission = await Permission.photos.request();
+    if (!permission.isGranted && !permission.isLimited) {
+      setState(() => _error = 'Photo access is required to select an image.');
+      return;
+    }
+
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked != null) {
       final imageBytes = await picked.readAsBytes();
       setState(() => _imageBytes = imageBytes);
 
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+
       try {
-        final result = await sendImageToFlask(imageBytes);
+        final result = await sendImageToBackend(imageBytes);
+        if (!mounted) return;
         setState(() => _gesture = result);
       } catch (e) {
-        setState(() => _gesture = 'Error: $e');
+        if (!mounted) return;
+        setState(() => _error = e.toString());
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
 
-  Future<String> sendImageToFlask(Uint8List imageBytes) async {
-    var request = http.MultipartRequest(
+  Future<String> sendImageToBackend(Uint8List imageBytes) async {
+    final token = context.read<AuthProvider>().token;
+    if (token == null || token.isEmpty) {
+      throw Exception('Your session has expired. Please sign in again.');
+    }
+
+    final request = http.MultipartRequest(
       'POST',
-      Uri.parse('http://192.168.9.25:5000/predict_gesture'),
-      // yeh point change hoga jab bhi python script run hogi http://192.168.9.25:5000 yeh IP differnt hogi and change hogi
+      AppConfig.endpoint('/gesture/predict'),
     );
+    request.headers['Authorization'] = 'Bearer $token';
     request.files.add(
       http.MultipartFile.fromBytes('image', imageBytes, filename: 'frame.jpg'),
     );
 
-    var response = await request.send();
+    final response = await request.send().timeout(const Duration(seconds: 30));
     if (response.statusCode == 200) {
       final respStr = await response.stream.bytesToString();
       final decoded = jsonDecode(respStr);
@@ -156,15 +177,37 @@ class _GestureDetectionTabState extends State<GestureDetectionTab>
             ),
           ),
 
-          const SizedBox(height: 24),
+          if (_error != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _error!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: pickImageAndSend,
-              icon: const Icon(Icons.upload_file),
-              label: const Text("Upload & Detect Gesture"),
+              onPressed: _isLoading ? null : pickImageAndSend,
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.upload_file),
+              label: Text(_isLoading ? 'Detecting...' : 'Upload & Detect Gesture'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 textStyle: const TextStyle(fontSize: 16),

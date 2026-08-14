@@ -32,3 +32,21 @@ next-env.d.ts
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml
+
+# Flutter generated/native build files
+.dart_tool/
+build/
+ios/Pods/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+android/.gradle/
+android/local.properties
+
+# Local signing and credentials
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.provisionprofile
+GoogleService-Info.plist
+google-services.json

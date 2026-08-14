@@ -8,7 +8,7 @@ class UserModel {
   final String preferredLanguage;
   final bool saveHistory;
   
-  UserModel({
+  const UserModel({
     required this.id,
     required this.firstName,
     required this.lastName,

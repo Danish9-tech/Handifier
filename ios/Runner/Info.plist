@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Handifier uses the camera to recognize supported hand gestures.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Handifier uses the microphone for speech-to-text conversion.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Handifier converts your speech into text to support communication.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Handifier accesses selected photos when you choose an image to process.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

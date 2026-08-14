@@ -1,30 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:handifier/main.dart';
+import 'package:handifier/config/app_config.dart';
+import 'package:handifier/models/user_model.dart';
+import 'package:handifier/services/chat_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('UserModel round-trips through JSON', () {
+    const user = UserModel(
+      id: 'user-1',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      preferredLanguage: 'en',
+      saveHistory: false,
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final restored = UserModel.fromJson(user.toJson());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(restored.id, user.id);
+    expect(restored.firstName, user.firstName);
+    expect(restored.lastName, user.lastName);
+    expect(restored.email, user.email);
+    expect(restored.preferredLanguage, user.preferredLanguage);
+    expect(restored.saveHistory, isFalse);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('production API configuration rejects an empty endpoint', () {
+    if (!AppConfig.hasApiBaseUrl) {
+      expect(
+        () => AppConfig.endpoint('/auth/login'),
+        throwsA(isA<AppConfigurationException>()),
+      );
+    }
+  });
+
+  test('chat service rejects unauthenticated requests', () async {
+    final service = ChatService();
+
+    expect(
+      service.sendMessage('Hello', token: ''),
+      throwsA(isA<ChatException>()),
+    );
   });
 }

@@ -1,0 +1,126 @@
+name: Flutter Integration Tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_CHANNEL: stable
+
+jobs:
+  android-integration:
+    name: Android integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_BASE_URL: ${{ secrets.E2E_API_BASE_URL }}
+      E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+      E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart and Flutter code
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+      - name: Run Android emulator integration tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_BASE_URL: ${{ env.API_BASE_URL }}
+          E2E_TEST_EMAIL: ${{ env.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ env.E2E_TEST_PASSWORD }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          disable-animations: true
+          script: >-
+            flutter test integration_test/app_test.dart
+            -d emulator-5554
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+            --dart-define=E2E_TEST_EMAIL="$E2E_TEST_EMAIL"
+            --dart-define=E2E_TEST_PASSWORD="$E2E_TEST_PASSWORD"
+            --dart-define=ENABLE_REMOTE_CHAT=true
+
+  ios-integration:
+    name: iOS integration tests
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      API_BASE_URL: ${{ secrets.E2E_API_BASE_URL }}
+      E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+      E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Analyze Dart and Flutter code
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+      - name: Boot iOS simulator
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available | grep -m1 -E 'iPhone' | sed -E 's/.*\\(([0-9A-F-]{36})\\).*/\\1/')
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No available iPhone simulator was found on the runner."
+            exit 1
+          fi
+          echo "IOS_DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE_ID" || true
+          open -a Simulator
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
+      - name: Run iOS integration tests
+        run: >-
+          flutter test integration_test/app_test.dart
+          -d "$IOS_DEVICE_ID"
+          --dart-define=API_BASE_URL="$API_BASE_URL"
+          --dart-define=E2E_TEST_EMAIL="$E2E_TEST_EMAIL"
+          --dart-define=E2E_TEST_PASSWORD="$E2E_TEST_PASSWORD"
+          --dart-define=ENABLE_REMOTE_CHAT=true
+
+      - name: Shutdown iOS simulator
+        if: always()
+        run: |
+          if [ -n "${IOS_DEVICE_ID:-}" ]; then
+            xcrun simctl shutdown "$IOS_DEVICE_ID" || true
+            xcrun simctl delete "$IOS_DEVICE_ID" || true
+          fi

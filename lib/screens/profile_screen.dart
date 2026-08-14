@@ -73,13 +73,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             saveHistory: _saveHistory,
           );
           
-          await authProvider.updateProfile(updatedUser);
-          
+          final success = await authProvider.updateProfile(updatedUser);
+
           if (mounted) {
+            final message = success
+                ? 'Profile updated successfully'
+                : (authProvider.error ?? 'Unable to update your profile.');
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Profile updated successfully'),
-                backgroundColor: Colors.green,
+              SnackBar(
+                content: Text(message),
+                backgroundColor: success ? Colors.green : Colors.red,
               ),
             );
           }

@@ -108,6 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 24),
                             CustomTextField(
+                              key: const Key('login_email_field'),
                               controller: _emailController,
                               labelText: 'Email',
                               hintText: 'name@example.com',
@@ -125,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
                             CustomTextField(
+                              key: const Key('login_password_field'),
                               controller: _passwordController,
                               labelText: 'Password',
                               hintText: '••••••••',
@@ -157,6 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               : _buildNarrowLoginOptions(),
                             const SizedBox(height: 24),
                             CustomButton(
+                              key: const Key('login_submit_button'),
                               text: 'Sign In',
                               isLoading: authProvider.isLoading,
                               onPressed: _login,

@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.example.handifier"
-        minSdkVersion 23
-        targetSdkVersion 34
+        minSdkVersion 21
+        targetSdkVersion 35
         versionCode 1
         versionName "1.0.0"
     }
@@ -21,6 +21,7 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
+            // Temporary local signing only. Replace with Play App Signing/release keystore before publishing.
             signingConfig signingConfigs.debug
         }
     }
